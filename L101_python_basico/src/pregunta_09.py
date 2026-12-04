@@ -8,5 +8,27 @@ def pregunta_09():
 
         {"aaa": 13, "bbb": 16, "ccc": 23, ...}
     """
+    import gzip
 
-    raise NotImplementedError
+    register = {}
+
+    with gzip.open("data/data.csv.gz", "rt") as archive:
+        for line in archive:
+
+            column = line.split("\t")
+            metrics = column[4].strip().split(",")
+            
+
+            for metric in metrics:
+                key, value = metric.split(":")
+
+                if (key not in register):
+                    register[key] = 1
+                else:
+                    register[key] += 1
+
+    return (dict(sorted(register.items())))
+
+
+    
+    

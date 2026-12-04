@@ -11,4 +11,28 @@ def pregunta_07():
         [(0, ["C"]), (1, ["E", "B", "E"]), (2, ["A", "E"]), ...]
     """
 
-    raise NotImplementedError
+    import gzip
+
+    register = {}
+
+    with gzip.open("data/data.csv.gz", "rt") as archive:
+
+        for line in archive:
+
+            column = line.split("\t")
+            value = int(column[1])
+            letter = column[0]
+
+            if (value not in register):
+                register[value] = [letter]
+            else:
+                register[value].append(letter)
+    
+
+    return (sorted(register.items()))
+
+print(pregunta_07())
+
+
+
+
