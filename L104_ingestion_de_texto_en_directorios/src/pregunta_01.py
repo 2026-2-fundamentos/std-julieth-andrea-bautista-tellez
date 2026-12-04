@@ -26,4 +26,17 @@ def pregunta_01():
         ...
     """
 
-    raise NotImplementedError
+    from pathlib import Path
+
+    import pandas as pd
+
+    Path("submission").mkdir(exist_ok=True)
+
+    for split in ["train", "test"]:
+        rows = []
+        for target in ["negative", "neutral", "positive"]:
+            for path in sorted(Path("data", split, target).glob("*.txt")):
+                phrase = path.read_text(encoding="utf-8").strip()
+                rows.append({"phrase": phrase, "target": target})
+
+        pd.DataFrame(rows).to_csv(f"submission/{split}_dataset.csv", index=False)

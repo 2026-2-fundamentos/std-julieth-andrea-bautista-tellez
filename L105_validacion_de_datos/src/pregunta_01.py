@@ -48,4 +48,47 @@ def main():
         }
     """
 
-    raise NotImplementedError
+    import json
+    from pathlib import Path
+
+    import pandas as pd
+
+    # Todo se lee como texto para no modificar los valores
+    df = pd.read_csv(
+        "data/ventas.csv.gz", dtype=str, keep_default_na=False, encoding="utf-8-sig"
+    )
+    df.columns = [
+        "_".join(column.replace("\ufeff", "").strip().lower().split())
+        for column in df.columns
+    ]
+
+    required = [
+        "supplier_id", "supplier", "country", "city", "purchase_date", "amount",
+        "discount", "weight", "units", "unit_price", "contact_email",
+    ]
+    missing = df.apply(lambda column: column.str.strip().isin(["", "N/A"]))
+    valid_email = df["contact_email"].str.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+")
+    units = pd.to_numeric(df["units"], errors="coerce").dropna()
+
+    report = {
+        "row_count": len(df),
+        "column_count": len(df.columns),
+        "missing_required_columns": sorted(set(required) - set(df.columns)),
+        "unexpected_columns": sorted(set(df.columns) - set(required)),
+        "duplicate_row_count": int(df.duplicated().sum()),
+        "duplicate_supplier_id_row_count": int(
+            df["supplier_id"].duplicated(keep=False).sum()
+        ),
+        "missing_value_count_by_column": {
+            column: int(missing[column].sum()) for column in df.columns
+        },
+        "invalid_email_count": int((~valid_email).sum()),
+        "invalid_unit_count": int(((units <= 0) | (units % 1 != 0)).sum()),
+        "country_values": sorted(df["country"].unique().tolist()),
+    }
+
+    Path("submission").mkdir(exist_ok=True)
+    with open("submission/data_quality_report.json", "w", encoding="utf-8") as file:
+        json.dump(report, file, indent=2, ensure_ascii=False)
+
+    return report

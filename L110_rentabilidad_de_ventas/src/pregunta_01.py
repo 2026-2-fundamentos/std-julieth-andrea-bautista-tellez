@@ -50,4 +50,71 @@ def pregunta_01() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
         ...
     """
 
-    raise NotImplementedError
+    from pathlib import Path
+
+    df = pd.read_csv(
+        "data/superstore_orders.csv.gz", sep=";", decimal=",", encoding="utf-8-sig"
+    )
+
+    df["loss_line"] = df["Profit"] < 0
+    df["lost"] = (-df["Profit"]).clip(lower=0)
+    df["discount_band"] = pd.cut(
+        df["Discount"],
+        bins=[-float("inf"), 0, 0.05, 0.10, float("inf")],
+        labels=["0%", "1%-5%", "6%-10%", "más de 10%"],
+    )
+
+
+    def summarize(groups):
+        table = groups.agg(
+            lines=("Sales", "size"),
+            sales=("Sales", "sum"),
+            profit=("Profit", "sum"),
+            loss_lines=("loss_line", "sum"),
+            loss_line_rate=("loss_line", "mean"),
+            lost_profit=("lost", "sum"),
+        )
+        table["profit_margin"] = table["profit"] / table["sales"]
+        return table.reset_index()
+
+
+    summary = pd.DataFrame(
+        [
+            {
+                "lines": len(df),
+                "orders": df["Order ID"].nunique(),
+                "sales": df["Sales"].sum(),
+                "profit": df["Profit"].sum(),
+                "profit_margin": df["Profit"].sum() / df["Sales"].sum(),
+                "loss_lines": df["loss_line"].sum(),
+                "loss_line_rate": df["loss_line"].mean(),
+                "lost_profit": df["lost"].sum(),
+            }
+        ]
+    )
+
+    discounts = summarize(df.groupby("discount_band", observed=True))[
+        [
+            "discount_band", "lines", "sales", "profit", "profit_margin",
+            "loss_line_rate", "lost_profit",
+        ]
+    ]
+
+    segments = summarize(df.groupby(["Customer Segment", "Product Category"]))
+    segments = (
+        segments[segments["lines"] >= 100]
+        .sort_values("lost_profit", ascending=False)
+        .head(5)
+    )[
+        [
+            "Customer Segment", "Product Category", "lines", "sales", "profit",
+            "profit_margin", "lost_profit",
+        ]
+    ]
+
+    Path("submission").mkdir(exist_ok=True)
+    summary.to_csv("submission/profitability_summary.csv", index=False)
+    discounts.to_csv("submission/discount_summary.csv", index=False)
+    segments.to_csv("submission/priority_segments.csv", index=False)
+
+    return summary, discounts, segments

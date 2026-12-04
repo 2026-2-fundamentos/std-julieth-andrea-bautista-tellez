@@ -43,4 +43,40 @@ def clean_campaign_data() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
         ...
     """
 
-    raise NotImplementedError
+    from pathlib import Path
+
+    files = sorted(Path("data").glob("bank-marketing-campaing-*.csv.gz"))
+    df = pd.concat([pd.read_csv(file) for file in files], ignore_index=True)
+
+    client = df[
+        ["client_id", "age", "job", "marital", "education", "credit_default", "mortgage"]
+    ].copy()
+    client["job"] = (
+        client["job"].str.replace(".", "", regex=False).str.replace("-", "_")
+    )
+    client["education"] = (
+        client["education"].str.replace(".", "_", regex=False).replace("unknown", pd.NA)
+    )
+    for column in ["credit_default", "mortgage"]:
+        client[column] = (client[column] == "yes").astype(int)
+
+    campaign = df[
+        [
+            "client_id", "number_contacts", "contact_duration",
+            "previous_campaign_contacts", "previous_outcome", "campaign_outcome",
+        ]
+    ].copy()
+    campaign["previous_outcome"] = (campaign["previous_outcome"] == "success").astype(int)
+    campaign["campaign_outcome"] = (campaign["campaign_outcome"] == "yes").astype(int)
+    campaign["last_contact_date"] = pd.to_datetime(
+        "2022-" + df["month"] + "-" + df["day"].astype(str), format="%Y-%b-%d"
+    ).dt.strftime("%Y-%m-%d")
+
+    economics = df[["client_id", "cons_price_idx", "euribor_three_months"]].copy()
+
+    Path("submission").mkdir(exist_ok=True)
+    client.to_csv("submission/client.csv", index=False)
+    campaign.to_csv("submission/campaign.csv", index=False)
+    economics.to_csv("submission/economics.csv", index=False)
+
+    return client, campaign, economics

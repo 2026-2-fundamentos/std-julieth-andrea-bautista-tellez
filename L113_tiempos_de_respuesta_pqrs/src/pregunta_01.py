@@ -61,4 +61,76 @@ def pregunta_01() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
         ...
     """
 
-    raise NotImplementedError
+    from pathlib import Path
+
+    import numpy as np
+
+    frames = []
+    for channel in ["letter", "web"]:
+        data = pd.read_csv(
+            f"data/historical_requests_{channel}.csv.gz",
+            parse_dates=["in_date", "out_date"],
+        ).drop_duplicates()
+        data["channel"] = channel
+        frames.append(data)
+
+    df = pd.concat(frames, ignore_index=True)
+
+    df["answered"] = df["out_date"].notna()
+    df["calendar_days"] = (df["out_date"] - df["in_date"]).dt.days
+
+    # Días hábiles posteriores a la entrada, incluyendo el día de respuesta
+    one_day = pd.Timedelta(days=1)
+    answered = df["answered"]
+    df.loc[answered, "business_days"] = np.busday_count(
+        (df.loc[answered, "in_date"] + one_day).values.astype("datetime64[D]"),
+        (df.loc[answered, "out_date"] + one_day).values.astype("datetime64[D]"),
+    )
+
+    # Una solicitud pendiente (vacía) no cumple el plazo
+    df["on_time"] = df["business_days"] <= 15
+    df["pending"] = ~df["answered"]
+    df["year"] = df["in_date"].dt.year
+
+    channels = (
+        df.groupby("channel")
+        .agg(
+            requests=("in_date", "size"),
+            answered=("answered", "sum"),
+            pending=("pending", "sum"),
+            median_business_days=("business_days", "median"),
+            on_time_rate=("on_time", "mean"),
+        )
+        .reset_index()
+    )
+
+    yearly = (
+        df.groupby(["year", "channel"])
+        .agg(
+            requests=("in_date", "size"),
+            pending=("pending", "sum"),
+            on_time_rate=("on_time", "mean"),
+        )
+        .reset_index()
+    )
+
+    week = [
+        "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday",
+    ]
+    days = (
+        df.groupby("day_name")
+        .agg(
+            requests=("in_date", "size"),
+            median_calendar_days=("calendar_days", "median"),
+            median_business_days=("business_days", "median"),
+        )
+        .reindex(week)
+        .reset_index()
+    )
+
+    Path("submission").mkdir(exist_ok=True)
+    channels.to_csv("submission/channel_summary.csv", index=False)
+    yearly.to_csv("submission/yearly_summary.csv", index=False)
+    days.to_csv("submission/entry_day_summary.csv", index=False)
+
+    return channels, yearly, days

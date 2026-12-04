@@ -44,4 +44,62 @@ def build_cohort_analysis() -> pd.DataFrame:
         ...
     """
 
-    raise NotImplementedError
+    from pathlib import Path
+
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    df = pd.read_csv("data/sales.csv.gz", parse_dates=["OrderDate"])
+
+    df["order_month"] = df["OrderDate"].dt.to_period("M")
+    df["cohort"] = df.groupby("CustomerID")["order_month"].transform("min")
+    df["period_index"] = (
+        (df["order_month"].dt.year - df["cohort"].dt.year) * 12
+        + df["order_month"].dt.month
+        - df["cohort"].dt.month
+    )
+    df["cohort_month"] = df["cohort"].astype(str)
+
+    table = (
+        df.groupby(["cohort_month", "period_index"])["CustomerID"]
+        .nunique()
+        .reset_index(name="active_customers")
+    )
+    # La primera fila de cada cohorte es el período 0
+    table["cohort_size"] = table.groupby("cohort_month")["active_customers"].transform(
+        "first"
+    )
+    table["retention_rate"] = table["active_customers"] / table["cohort_size"]
+
+    Path("submission").mkdir(exist_ok=True)
+    table.to_csv("submission/cohort_retention.csv", index=False)
+
+    # Mapa de calor: los períodos no observados quedan vacíos
+    matrix = table.pivot(
+        index="cohort_month", columns="period_index", values="retention_rate"
+    )
+    figure, axis = plt.subplots(figsize=(10, 6))
+    image = axis.imshow(matrix.values, cmap="Blues", vmin=0, vmax=1)
+
+    for row in range(matrix.shape[0]):
+        for column in range(matrix.shape[1]):
+            value = matrix.iat[row, column]
+            if pd.notna(value):
+                color = "white" if value > 0.5 else "black"
+                axis.text(
+                    column, row, f"{value:.0%}", ha="center", va="center", color=color
+                )
+
+    axis.set_xticks(range(matrix.shape[1]), matrix.columns)
+    axis.set_yticks(range(matrix.shape[0]), matrix.index)
+    axis.set_xlabel("Meses desde la primera compra")
+    axis.set_ylabel("Cohorte")
+    axis.set_title("Retención de clientes por cohorte")
+    figure.colorbar(image, label="Tasa de retención")
+    figure.tight_layout()
+    figure.savefig("submission/cohort_retention_heatmap.png", dpi=150)
+    plt.close(figure)
+
+    return table
