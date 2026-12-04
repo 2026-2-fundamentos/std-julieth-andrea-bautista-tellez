@@ -11,4 +11,18 @@ def pregunta_10():
         [("E", 3, 5), ("A", 3, 4), ("B", 4, 4), ...]
     """
 
-    raise NotImplementedError
+    import gzip
+
+    results = []
+
+    with gzip.open("data/data.csv.gz", "rt") as archive:
+        for line in archive:
+
+            column = line.split("\t")
+            letter = column[0]
+            cant_codes = len(column[3].split(","))
+            metrics = len(column[4].split(","))
+
+            results.append((letter, cant_codes, metrics ))
+
+    return results

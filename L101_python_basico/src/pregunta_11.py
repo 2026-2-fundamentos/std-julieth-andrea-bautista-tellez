@@ -9,5 +9,21 @@ def pregunta_11():
 
         {"a": 122, "b": 49, "c": 91, ...}
     """
+    import gzip
 
-    raise NotImplementedError
+    register = {}
+
+    with gzip.open("data/data.csv.gz", "rt") as archive:
+        for line in archive:
+
+            column = line.split("\t")
+            value = int(column[1])
+            codes = column[3].split(",")
+            for code in codes:
+                if code not in register:
+                    register[code] = value
+                else: 
+                    register[code] += value
+
+    return (dict(sorted(register.items())))
+         
