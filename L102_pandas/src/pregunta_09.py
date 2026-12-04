@@ -12,5 +12,9 @@ def pregunta_09():
         2    2  B   5  1998-05-02  1998
         ...
     """
+    import pandas as pd
 
-    raise NotImplementedError
+    df = pd.read_csv("data/tbl0.tsv", sep="\t")
+    df["year"] = df["c3"].str.split("-").str[0]
+
+    return df

@@ -12,5 +12,8 @@ def pregunta_07():
         C    27
         ...
     """
+    import pandas as pd
 
-    raise NotImplementedError
+    df = pd.read_csv("data/tbl0.tsv", sep="\t")
+
+    return df.groupby("c1")["c2"].sum()

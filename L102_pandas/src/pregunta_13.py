@@ -14,5 +14,11 @@ def pregunta_13():
         C     81
         ...
     """
+    import pandas as pd
 
-    raise NotImplementedError
+    tabla0 = pd.read_csv("data/tbl0.tsv", sep="\t")
+    tabla2 = pd.read_csv("data/tbl2.tsv", sep="\t")
+
+    union = pd.merge(tabla0, tabla2, on="c0")
+
+    return union.groupby("c1")["c5b"].sum()

@@ -27,7 +27,6 @@ def pregunta_12():
                     results[letter] = value
                 else:
                     results[letter] += value
+
     return (dict(sorted(results.items())))
             
-print(pregunta_12())
-

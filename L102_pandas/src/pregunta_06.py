@@ -8,5 +8,8 @@ def pregunta_06():
 
         ["A", "B", "C", "D", "E", "F", "G"]
     """
+    import pandas as pd
 
-    raise NotImplementedError
+    df = pd.read_csv("data/tbl1.tsv", sep="\t")
+
+    return sorted(df["c4"].str.upper().unique())

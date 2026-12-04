@@ -7,5 +7,7 @@ def pregunta_02():
 
         4
     """
+    import pandas as pd
 
-    raise NotImplementedError
+    df = pd.read_csv("data/tbl0.tsv", sep="\t")
+    return len(df.columns)

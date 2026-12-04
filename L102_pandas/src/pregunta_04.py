@@ -12,5 +12,8 @@ def pregunta_04():
         C    5.4000
         ...
     """
+    import pandas as pd
 
-    raise NotImplementedError
+    df = pd.read_csv("data/tbl0.tsv", sep="\t")
+
+    return df.groupby("c1")["c2"].mean()

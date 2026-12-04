@@ -14,5 +14,12 @@ def pregunta_12():
         2    2        ccc:6,ddd:2,ggg:5,jjj:1
         ...
     """
+    import pandas as pd
 
-    raise NotImplementedError
+    df = pd.read_csv("data/tbl2.tsv", sep="\t")
+    df["c5"] = df["c5a"] + ":" + df["c5b"].astype(str)
+
+    def unir(group):
+        return ",".join(sorted(group))
+
+    return df.groupby("c0")["c5"].agg(unir).reset_index()

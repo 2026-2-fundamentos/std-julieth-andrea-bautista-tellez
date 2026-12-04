@@ -14,5 +14,14 @@ def pregunta_11():
         2    2  a,c,e,f
         ...
     """
+    def unir(group):
+        order = sorted(group)
+        text = [str(n) for n in order]
+        join = (":".join(text))
+        return join
 
-    raise NotImplementedError
+    import pandas as pd
+
+    df = pd.read_csv("data/tbl1.tsv", sep="\t")
+
+    return df.groupby("c1")["c2"].agg(unir).to_frame()

@@ -15,4 +15,14 @@ def pregunta_10():
         ...
     """
 
-    raise NotImplementedError
+    def unir(group):
+        order = sorted(group)
+        text = [str(n) for n in order]
+        join = (":".join(text))
+        return join
+
+    import pandas as pd
+
+    df = pd.read_csv("data/tbl0.tsv", sep="\t")
+
+    return df.groupby("c1")["c2"].agg(unir).to_frame()
