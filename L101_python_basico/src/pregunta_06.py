@@ -13,4 +13,31 @@ def pregunta_06():
         [("aaa", 1, 9), ("bbb", 1, 9), ...]
     """
 
-    raise NotImplementedError
+    import gzip
+
+    register = {}
+    result = []
+
+    with gzip.open("data/data.csv.gz", "rt") as archive:
+        for line in archive:
+
+            column = line.split("\t")
+            metrics = column[4].strip().split(",")
+            
+
+            for metric in metrics:
+                key, value = metric.split(":")
+                value = int(value)
+
+                if (key not in register):
+                    register[key] = [value, value]
+                else:
+                    register[key][0] = min(value, register[key][0])
+                    register[key][1] = max(value, register[key][1])
+
+    for letter, value in sorted(register.items()):
+        result.append((letter, value[0], value[1]))
+
+
+    return (result)
+

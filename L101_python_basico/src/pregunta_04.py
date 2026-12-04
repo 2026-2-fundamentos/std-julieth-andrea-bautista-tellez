@@ -9,4 +9,26 @@ def pregunta_04():
         [("01", 3), ("02", 4), ("03", 2), ...]
     """
 
-    raise NotImplementedError
+    import gzip
+
+    register = {}
+
+    with gzip.open("data/data.csv.gz", "rt") as archive:
+        for line in archive:
+
+            column = line.split("\t")
+
+            date = column[2]
+            month = (date.split("-"))[1]
+
+
+            if (month not in register):
+                register[month] = 1
+
+            else:
+                register[month] += 1
+
+    parther = register.items()
+
+    return (sorted(parther))
+
