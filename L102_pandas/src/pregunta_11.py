@@ -16,12 +16,10 @@ def pregunta_11():
     """
     def unir(group):
         order = sorted(group)
-        text = [str(n) for n in order]
-        join = (":".join(text))
-        return join
+        return ",".join(order)
 
     import pandas as pd
 
     df = pd.read_csv("data/tbl1.tsv", sep="\t")
 
-    return df.groupby("c1")["c2"].agg(unir).to_frame()
+    return df.groupby("c0")["c4"].agg(unir).reset_index()
